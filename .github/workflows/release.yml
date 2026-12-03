@@ -226,8 +226,8 @@ jobs:
 
       - name: Generate Eukia App Token
         id: eukia
+        if: ${{ !contains(steps.tag.outputs.tag, '-') }}
         uses: actions/create-github-app-token@df432ceedc7162793a195dd1713ff69aefc7379e # v2.0.6
-        continue-on-error: true
         with:
           app-id: ${{ vars.EUKIA_APP_ID }}
           private-key: ${{ secrets.EUKIA_APP_PRIVATE_KEY }}
@@ -235,9 +235,8 @@ jobs:
           repositories: homebrew-tap
 
       - name: Update Homebrew tap
-        if: steps.eukia.outcome == 'success' && !contains(steps.tag.outputs.tag, '-')
+        if: ${{ !contains(steps.tag.outputs.tag, '-') }}
         uses: albertocavalcante/actions/update-homebrew-tap@15b779ac6b45f756c3579473fd1a9dce71f93fe3 # No corresponding version tag
-        continue-on-error: true
         with:
           tap-repo: albertocavalcante/homebrew-tap
           formula-name: rebaze
