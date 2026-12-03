@@ -245,19 +245,31 @@ jobs:
           cat release-assets/*.sha256 >> release-notes.md
           echo '```' >> release-notes.md
 
-      - name: Delete existing nightly release
+      # No credential-less `git push`: the release API deletes the tag with the
+      # job token. Only the explicit existence checks may be empty; every other
+      # failure aborts the job.
+      - name: Replace existing nightly release
         if: steps.assets.outputs.exists == 'true'
         run: |
-          gh release delete nightly --yes || true
-          git push origin :refs/tags/nightly || true
+          set -euo pipefail
+          release=$(gh release list --limit 200 --json tagName --jq '.[] | select(.tagName == "nightly") | .tagName')
+          if [ -n "$release" ]; then
+            gh release delete nightly --cleanup-tag --yes
+          fi
+          ref=$(gh api "repos/${GH_REPO}/git/matching-refs/tags/nightly" --jq '.[] | select(.ref == "refs/tags/nightly") | .ref')
+          if [ -n "$ref" ]; then
+            gh api --method DELETE "repos/${GH_REPO}/git/refs/tags/nightly"
+          fi
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
 
       - name: Create Nightly Release
         if: steps.assets.outputs.exists == 'true'
         uses: softprops/action-gh-release@da05d552573ad5aba039eaac05058a918a7bf631 # v2.2.2
         with:
           tag_name: nightly
+          target_commitish: ${{ github.sha }}
           name: Nightly Build
           draft: false
           prerelease: true
@@ -271,7 +283,6 @@ jobs:
         if: steps.assets.outputs.exists == 'true'
         id: eukia
         uses: actions/create-github-app-token@df432ceedc7162793a195dd1713ff69aefc7379e # v2.0.6
-        continue-on-error: true
         with:
           app-id: ${{ vars.EUKIA_APP_ID }}
           private-key: ${{ secrets.EUKIA_APP_PRIVATE_KEY }}
@@ -279,9 +290,8 @@ jobs:
           repositories: homebrew-tap
 
       - name: Update Homebrew tap
-        if: steps.assets.outputs.exists == 'true' && steps.eukia.outcome == 'success'
+        if: steps.assets.outputs.exists == 'true'
         uses: albertocavalcante/actions/update-homebrew-tap@15b779ac6b45f756c3579473fd1a9dce71f93fe3 # No corresponding version tag
-        continue-on-error: true
         with:
           tap-repo: albertocavalcante/homebrew-tap
           formula-name: rebaze-nightly
