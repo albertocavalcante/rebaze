@@ -4,29 +4,22 @@ class Rebaze < Formula
   version "{{version}}"
   license "Apache-2.0"
 
-  # Private repository - requires HOMEBREW_GITHUB_API_TOKEN environment variable
-  # Set it with: export HOMEBREW_GITHUB_API_TOKEN="your_github_token"
-
   on_macos do
     if Hardware::CPU.arm?
-      url "{{darwinArm64.url}}",
-          using: GitHubPrivateRepositoryReleaseDownloadStrategy
+      url "{{darwinArm64.url}}"
       sha256 "{{darwinArm64.sha256}}"
     else
-      url "{{darwinX64.url}}",
-          using: GitHubPrivateRepositoryReleaseDownloadStrategy
+      url "{{darwinX64.url}}"
       sha256 "{{darwinX64.sha256}}"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
-      url "{{linuxArm64.url}}",
-          using: GitHubPrivateRepositoryReleaseDownloadStrategy
+      url "{{linuxArm64.url}}"
       sha256 "{{linuxArm64.sha256}}"
     else
-      url "{{linuxX64.url}}",
-          using: GitHubPrivateRepositoryReleaseDownloadStrategy
+      url "{{linuxX64.url}}"
       sha256 "{{linuxX64.sha256}}"
     end
   end
