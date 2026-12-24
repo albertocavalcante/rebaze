@@ -153,6 +153,7 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-release-${{ matrix.target }}-
             ${{ runner.os }}-cargo-
+          lookup-only: true
 
       - name: Build release binary
         run: cargo build --locked --release --target ${{ matrix.target }} -p rebaze-cli
@@ -325,6 +326,7 @@ jobs:
           private-key: ${{ secrets.EUKIA_APP_PRIVATE_KEY }}
           owner: albertocavalcante
           repositories: homebrew-tap
+          permission-contents: write
 
       - name: Update Homebrew tap
         if: needs.resolve.outputs.prerelease != 'true'
