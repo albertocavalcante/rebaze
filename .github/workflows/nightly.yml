@@ -218,7 +218,7 @@ jobs:
       - name: Generate release notes
         if: steps.assets.outputs.exists == 'true'
         run: |
-          SHORT_SHA="${{ needs.check-changes.outputs.short_sha }}"
+          SHORT_SHA="${NEEDS_CHECK_CHANGES_OUTPUTS_SHORT_SHA}"
           DATE=$(date +%Y-%m-%d)
 
           cat > release-notes.md << EOF
@@ -244,6 +244,8 @@ jobs:
 
           cat release-assets/*.sha256 >> release-notes.md
           echo '```' >> release-notes.md
+        env:
+          NEEDS_CHECK_CHANGES_OUTPUTS_SHORT_SHA: ${{ needs.check-changes.outputs.short_sha }}
 
       # No credential-less `git push`: the release API deletes the tag with the
       # job token. Only the explicit existence checks may be empty; every other
@@ -288,6 +290,7 @@ jobs:
           private-key: ${{ secrets.EUKIA_APP_PRIVATE_KEY }}
           owner: albertocavalcante
           repositories: homebrew-tap
+          permission-contents: write
 
       - name: Update Homebrew tap
         if: steps.assets.outputs.exists == 'true'
