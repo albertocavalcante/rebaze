@@ -274,6 +274,7 @@ jobs:
     needs: [resolve, assemble]
     if: needs.resolve.outputs.publish == 'true'
     runs-on: ubuntu-24.04
+    environment: eukia
     name: Publish release
     timeout-minutes: 15
     permissions:
