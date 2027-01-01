@@ -70,7 +70,7 @@ and run `cargo build --release --locked -p rebaze-cli`.
 - [Architecture](docs/architecture.md): crate responsibilities and generation boundaries.
 - [Engineering roadmap](docs/engineering-roadmap.md): ordered work and completion gates.
 - [Documentation guide](docs/README.md): where each kind of documentation belongs.
-- [CI runner operations](docs/operations/ci-runners.md): runmux activation and rollback.
+- [CI runner operations](docs/operations/ci-runners.md): where CI runs and what it installs.
 
 ## License
 

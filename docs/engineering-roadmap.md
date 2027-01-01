@@ -35,7 +35,7 @@ that tree; each implementation PR needs fresh evidence on its own final head.
 | Recovery and resource use       | Partial    | Complete-batch recovery, concurrent changes, aggregate input limits, and build deadlines.                           |
 | Compatibility                   | Partial    | Named fixtures work; broader source, File API, toolchain, and Bzlmod semantics remain unproven.                     |
 | Integration                     | Partial    | Required first-party fixtures exist; optional corpora can skip, and external library consumers need stronger gates. |
-| Delivery and operations         | Partial    | Runmux works for the reviewed workload; local checks, docs PR gates, and release identity need alignment.           |
+| Delivery and operations         | Partial    | CI runs on GitHub's runners; local checks, docs PR gates, and release identity need alignment.                      |
 | Documentation and API usability | Partial    | Contributor guides exist; public configuration/API promises need executable behavior checks.                        |
 
 Since that baseline, [CI routing (#10)](https://github.com/albertocavalcante/rebaze/pull/10)
@@ -96,8 +96,7 @@ any2bazel where its supported profile applies. Public required gates must remain
 reproducible without private libraries or machine paths.
 
 Use explicit wall-clock, retained-log, disk and concurrency budgets. An exceeded
-experiment budget is an incomplete result. Never lower runmux storage gates,
-terminate unrelated jobs, or share a writable output root between runs. Keep
+experiment budget is an incomplete result. Never terminate unrelated jobs or share a writable output root between runs. Keep
 third-party suites out of ordinary library tests; explicitly selected integration
 runs fail on missing inputs/tools and retain failed logs. Required existing CLI
 fixtures remain required.
@@ -617,10 +616,8 @@ checks, targets, artifact contents, and checksums. Cross-compilation is labeled
 separately from native execution. Tag/source mismatch aborts before publication.
 Publication remains a separate explicitly scoped action.
 
-Keep runmux's existing fork approvals, read-only tokens, image/tool pins,
-executable temporary storage, hosted fallback, and separate host/engine disk
-gates. Follow the [runner runbook](operations/ci-runners.md). Do not raise host
-concurrency or relax storage gates without measured workload/headroom evidence.
+Keep the existing fork approvals, read-only tokens and tool pins. See
+[CI runner operations](operations/ci-runners.md).
 
 ## Validation and landing contract
 

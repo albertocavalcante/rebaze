@@ -414,4 +414,4 @@ section. An author self-review or green CI is not a substitute.
 
 Never include credentials, local secret/config files, generated caches, or
 unrelated work. Report infrastructure failures accurately; do not bypass enforced
-checks. See [CI runner operations](docs/operations/ci-runners.md) for runmux gates.
+checks. See [CI runner operations](docs/operations/ci-runners.md) for what CI runs.
