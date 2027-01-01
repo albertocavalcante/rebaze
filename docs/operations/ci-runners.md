@@ -1,8 +1,10 @@
 # CI runner operations
 
-CI runs on GitHub's `ubuntu-24.04` runners. Nightly and release jobs also build on
-the platforms in their matrix. A Linux result does not show that macOS, Windows or
+CI runs on GitHub's `ubuntu-24.04` runners. Nightly and release jobs also build
+for the platforms in their matrix. A Linux result does not show that macOS, Windows or
 ARM64 works.
+
+Read a fork's code and workflow changes before you approve its CI run.
 
 ## Avoid unnecessary runner work
 
