@@ -7,7 +7,7 @@ use std::path::Path;
 use std::path::PathBuf;
 
 use super::commands;
-use super::path_utils::prefix_path;
+use super::path_utils::{extend_unique, prefix_path};
 use super::source_profile::{Profile, issue};
 use super::target_props;
 use super::types::{CMakeProject, EvaluationReason, ExtractError};
@@ -131,18 +131,10 @@ fn extract_with_subdirectories(
     if !project.global_include_directories.is_empty() {
         let global_dirs = project.global_include_directories.clone();
         for exe in &mut project.executables {
-            for dir in &global_dirs {
-                if !exe.include_directories.contains(dir) {
-                    exe.include_directories.push(dir.clone());
-                }
-            }
+            extend_unique(&mut exe.include_directories, global_dirs.clone());
         }
         for lib in &mut project.libraries {
-            for dir in &global_dirs {
-                if !lib.include_directories.contains(dir) {
-                    lib.include_directories.push(dir.clone());
-                }
-            }
+            extend_unique(&mut lib.include_directories, global_dirs.clone());
         }
     }
 

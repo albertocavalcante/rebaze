@@ -3,6 +3,8 @@
 //! Handles normalization of CMake paths and variable substitutions
 //! to produce Bazel-compatible relative paths.
 
+use std::collections::HashSet;
+
 /// Prefix a path with a subdirectory, handling "." specially.
 pub fn prefix_path(subdir: &str, path: &str) -> String {
     if path == "." {
@@ -83,13 +85,15 @@ pub fn is_include_flag(value: &str) -> bool {
         || value.starts_with("/I")
 }
 
-/// Extend a vector with unique items only.
+/// Append the items that the target does not hold yet, in their order.
 pub fn extend_unique(target: &mut Vec<String>, items: Vec<String>) {
-    for item in items {
-        if !target.contains(&item) {
-            target.push(item);
-        }
-    }
+    let mut seen: HashSet<&str> = target.iter().map(String::as_str).collect();
+    let new: Vec<String> = items
+        .iter()
+        .filter(|item| seen.insert(item.as_str()))
+        .cloned()
+        .collect();
+    target.extend(new);
 }
 
 #[cfg(test)]
@@ -158,5 +162,10 @@ mod tests {
         let mut vec = vec!["a".to_string(), "b".to_string()];
         extend_unique(&mut vec, vec!["b".to_string(), "c".to_string()]);
         assert_eq!(vec, vec!["a", "b", "c"]);
+
+        let mut vec = vec!["z".to_string(), "z".to_string()];
+        let items = ["d", "a", "d", "z", "b", "a"].map(String::from).to_vec();
+        extend_unique(&mut vec, items);
+        assert_eq!(vec, vec!["z", "z", "d", "a", "b"]);
     }
 }

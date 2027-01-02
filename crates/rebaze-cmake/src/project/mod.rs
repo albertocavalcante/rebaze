@@ -102,6 +102,26 @@ mod tests {
     }
 
     #[test]
+    fn repeated_values_keep_their_first_position() {
+        let project = parse_and_extract(
+            "set(DIRS b d)
+             include_directories(c a c ${CMAKE_CURRENT_SOURCE_DIR}/b)
+             include_directories(a ${DIRS} e)
+             add_library(lib STATIC s.c)
+             target_include_directories(lib PRIVATE d z)
+             target_compile_definitions(lib PRIVATE Y X Y)
+             target_compile_definitions(lib PRIVATE X W Y)",
+        );
+        let lib = &project.libraries[0];
+        assert_eq!(
+            project.global_include_directories,
+            ["c", "a", "b", "d", "e"]
+        );
+        assert_eq!(lib.include_directories, ["d", "z", "c", "a", "b", "e"]);
+        assert_eq!(lib.compile_definitions, ["Y", "X", "W"]);
+    }
+
+    #[test]
     fn test_project_extraction() {
         let project = parse_and_extract(
             "
