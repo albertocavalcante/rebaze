@@ -2,9 +2,7 @@
 //!
 //! Handles extraction of add_subdirectory() and include_directories() commands.
 
-use std::collections::HashSet;
-
-use super::super::path_utils::normalize_include_path;
+use super::super::path_utils::{UniqueList, normalize_include_path};
 use super::super::types::CMakeProject;
 use crate::ast::Command;
 use crate::eval::EvalContext;
@@ -19,8 +17,7 @@ pub fn extract_subdirectory(cmd: &Command, project: &mut CMakeProject) {
 /// Extract include_directories() command for global includes.
 pub fn extract_global_includes(cmd: &Command, project: &mut CMakeProject, ctx: &EvalContext) {
     // include_directories([AFTER|BEFORE] [SYSTEM] dir1 [dir2 ...])
-    let dirs = &mut project.global_include_directories;
-    let mut seen: HashSet<String> = dirs.iter().cloned().collect();
+    let mut dirs = UniqueList::new(&mut project.global_include_directories);
     for arg in &cmd.arguments {
         // Try to get as literal first
         if let Some(lit) = arg.as_literal() {
@@ -29,8 +26,8 @@ pub fn extract_global_includes(cmd: &Command, project: &mut CMakeProject, ctx: &
                 continue;
             }
             let dir = normalize_include_path(lit);
-            if !dir.is_empty() && seen.insert(dir.clone()) {
-                dirs.push(dir);
+            if !dir.is_empty() {
+                dirs.push(&dir);
             }
         } else {
             // First try to normalize the raw argument with variable references preserved
@@ -38,8 +35,7 @@ pub fn extract_global_includes(cmd: &Command, project: &mut CMakeProject, ctx: &
             let raw = arg.to_string_with_vars();
             if !matches!(raw.to_uppercase().as_str(), "AFTER" | "BEFORE" | "SYSTEM") {
                 let dir = normalize_include_path(&raw);
-                if !dir.is_empty() && !dir.starts_with("${") && seen.insert(dir.clone()) {
-                    dirs.push(dir);
+                if !dir.is_empty() && !dir.starts_with("${") && dirs.push(&dir) {
                     continue;
                 }
             }
@@ -52,8 +48,8 @@ pub fn extract_global_includes(cmd: &Command, project: &mut CMakeProject, ctx: &
                 }
                 let dir = normalize_include_path(&val);
                 // Skip empty or unexpanded variable references
-                if !dir.is_empty() && !dir.starts_with("${") && seen.insert(dir.clone()) {
-                    dirs.push(dir);
+                if !dir.is_empty() && !dir.starts_with("${") {
+                    dirs.push(&dir);
                 }
             }
         }

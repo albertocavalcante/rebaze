@@ -87,13 +87,50 @@ pub fn is_include_flag(value: &str) -> bool {
 
 /// Append the items that the target does not hold yet, in their order.
 pub fn extend_unique(target: &mut Vec<String>, items: &[String]) {
-    let mut seen: HashSet<&str> = target.iter().map(String::as_str).collect();
-    let new: Vec<String> = items
-        .iter()
-        .filter(|item| seen.insert(item.as_str()))
-        .cloned()
-        .collect();
-    target.extend(new);
+    let mut target = UniqueList::new(target);
+    for item in items {
+        target.push(item);
+    }
+}
+
+/// Appends to a list and leaves out what it already holds.
+///
+/// A project can have one command with many values, or many commands with one
+/// value each. Hashing the list pays off only in the first case, so it waits
+/// until one command has added a few values.
+pub struct UniqueList<'a> {
+    items: &'a mut Vec<String>,
+    searches: usize,
+    /// What `items` holds, once hashing it is worth the cost.
+    seen: Option<HashSet<String>>,
+}
+
+impl<'a> UniqueList<'a> {
+    const SEARCHES_BEFORE_HASHING: usize = 32;
+
+    pub const fn new(items: &'a mut Vec<String>) -> Self {
+        Self {
+            items,
+            searches: 0,
+            seen: None,
+        }
+    }
+
+    /// Returns false if the list holds the item already.
+    pub fn push(&mut self, item: &str) -> bool {
+        if self.searches == Self::SEARCHES_BEFORE_HASHING {
+            self.seen = Some(self.items.iter().cloned().collect());
+        }
+        self.searches += 1;
+        let is_new = match &mut self.seen {
+            Some(seen) => seen.insert(item.to_string()),
+            None => !self.items.iter().any(|held| held == item),
+        };
+        if is_new {
+            self.items.push(item.to_string());
+        }
+        is_new
+    }
 }
 
 #[cfg(test)]
@@ -167,5 +204,17 @@ mod tests {
         let items = ["d", "a", "d", "z", "b", "a"].map(String::from);
         extend_unique(&mut vec, &items);
         assert_eq!(vec, vec!["z", "z", "d", "a", "b"]);
+    }
+
+    /// The list is hashed part of the way through a long run.
+    #[test]
+    fn a_long_run_keeps_only_first_values() {
+        let first: Vec<String> = (0..50).map(|n| (n % 7).to_string()).collect();
+        let second: Vec<String> = (0..200).map(|n| (n % 90).to_string()).collect();
+        let mut list = Vec::new();
+        extend_unique(&mut list, &first);
+        extend_unique(&mut list, &second);
+        let expected: Vec<String> = (0..90).map(|n| n.to_string()).collect();
+        assert_eq!(list, expected);
     }
 }
