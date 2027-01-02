@@ -255,25 +255,21 @@ fn may_contain_colon(cmd: &Command) -> bool {
     if cmd.arg_literal(1) == Some("ALIAS") {
         return true;
     }
-    cmd.arguments
-        .iter()
-        .skip(1)
-        .map_while(Argument::as_literal)
-        .take_while(|arg| {
-            matches!(
-                *arg,
-                "STATIC"
-                    | "SHARED"
-                    | "MODULE"
-                    | "OBJECT"
-                    | "UNKNOWN"
-                    | "INTERFACE"
-                    | "EXCLUDE_FROM_ALL"
-                    | "GLOBAL"
-                    | "IMPORTED"
-            )
-        })
-        .any(|arg| arg == "IMPORTED")
+    if cmd.name == "add_executable" {
+        return cmd.arg_literal(1) == Some("IMPORTED");
+    }
+    // CMake wants a library type with IMPORTED, in either order, and no EXCLUDE_FROM_ALL.
+    let (mut has_type, mut imported) = (false, false);
+    for arg in cmd.arguments.iter().skip(1).map_while(Argument::as_literal) {
+        match arg {
+            "STATIC" | "SHARED" | "MODULE" | "OBJECT" | "UNKNOWN" | "INTERFACE" => has_type = true,
+            "IMPORTED" => imported = true,
+            "GLOBAL" if imported => {}
+            "EXCLUDE_FROM_ALL" => return false,
+            _ => break,
+        }
+    }
+    has_type && imported
 }
 
 fn unsupported_expansion(arg: &Argument) -> bool {
