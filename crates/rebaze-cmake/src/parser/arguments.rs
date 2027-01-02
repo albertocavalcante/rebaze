@@ -2,6 +2,9 @@
 //!
 //! CMake expands escapes and variable references first. It then splits unquoted
 //! arguments at `;`. The order matters: `a\\;b` is one argument, `a;b`.
+//!
+//! References stay unexpanded here, so a bracket or `;` inside a variable's value
+//! does not take part in the split. The source profile rejects values with `;`.
 
 use crate::ast::{Argument, ArgumentPart, ArgumentValue};
 

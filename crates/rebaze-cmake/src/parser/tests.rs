@@ -166,10 +166,9 @@ fn size_limit_counts_bytes_and_accepts_its_boundary() {
     }
 }
 
-/// Runs on a small stack, so recursion would abort the test process. Each source
-/// is near the size limit, so quadratic work would take minutes.
+/// Runs on a small stack, so recursion would abort the test process.
 #[test]
-fn deep_nesting_needs_neither_stack_nor_quadratic_time() {
+fn deep_nesting_does_not_use_the_stack() {
     const DEPTH: usize = 200_000;
     let nested =
         |open: &str, close: &str| format!("f({}leaf{})", open.repeat(DEPTH), close.repeat(DEPTH));

@@ -34,8 +34,7 @@ mod tests {
         extract_project(&parser::parse(src).unwrap(), PathBuf::from("."))
     }
 
-    /// Each of these was once read as plain text or as another variable, so
-    /// rebaze generated targets from it.
+    /// rebaze cannot know these values, so it must ask for CMake instead of guessing.
     #[test]
     fn values_only_cmake_knows_are_never_migrated() {
         for command in [
@@ -59,6 +58,23 @@ mod tests {
             );
             assert_eq!(project.executables[0].sources, ["main.c"], "{command}");
         }
+    }
+
+    /// CMake accepts none of these as a target name or a source file.
+    #[test]
+    fn names_cmake_refuses_are_never_migrated() {
+        for command in [
+            "add_library(a$b STATIC s.c)",
+            "add_executable((app) s.c)",
+            "add_library(app STATIC (s.c))",
+        ] {
+            let project = parse_and_extract(command);
+            assert_eq!(project.requires_evaluation.len(), 1, "{command}");
+            assert!(project.executables.is_empty(), "{command}");
+            assert!(project.libraries.is_empty(), "{command}");
+        }
+        let project = parse_and_extract("add_library(my::a.b+c-d_1 ALIAS app)");
+        assert!(project.requires_evaluation.is_empty());
     }
 
     #[test]

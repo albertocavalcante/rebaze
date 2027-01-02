@@ -168,6 +168,12 @@ impl Profile {
             issue(project, cmd, EvaluationReason::Name);
             return false;
         }
+        if matches!(cmd.name.as_str(), "add_executable" | "add_library")
+            && !cmd.arg_literal(0).is_some_and(is_target_name)
+        {
+            issue(project, cmd, EvaluationReason::Name);
+            return false;
+        }
         // Test registration has its own stricter literal argv validation.
         if cmd.name != "add_test" && cmd.arguments.iter().any(unsupported_expansion) {
             issue(project, cmd, EvaluationReason::Expansion);
@@ -175,7 +181,9 @@ impl Profile {
         }
         if cmd.name != "add_test" {
             for arg in &cmd.arguments {
-                if arg.to_string_with_vars().contains(';')
+                let text = arg.to_string_with_vars();
+                if text.contains(';')
+                    || matches!(text.as_str(), "(" | ")")
                     || ctx
                         .expand_argument(arg)
                         .iter()
@@ -214,6 +222,12 @@ impl Profile {
         }
         true
     }
+}
+
+/// The characters CMake allows in a target name.
+fn is_target_name(name: &str) -> bool {
+    name.chars()
+        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | ':' | '+' | '-'))
 }
 
 fn unsupported_expansion(arg: &Argument) -> bool {
