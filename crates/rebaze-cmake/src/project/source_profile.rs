@@ -191,6 +191,7 @@ impl Profile {
                         .iter()
                         .any(|value| value.contains(';'))
                     || has_open_bracket_in_value(arg, ctx)
+                    || ends_in_backslash_from_value(arg, ctx)
                     || matches!(arg, Argument::Quoted(value) if value.parts.iter().any(|part| matches!(part, ArgumentPart::Variable(_))))
                 {
                     issue(project, cmd, EvaluationReason::ArgumentList);
@@ -290,6 +291,19 @@ fn has_open_bracket_in_value(arg: &Argument, ctx: &EvalContext) -> bool {
         })
         .flatten()
         .any(|value| value.matches('[').count() != value.matches(']').count())
+}
+
+/// Whether an argument with a variable expands to something that ends in `\`.
+///
+/// In CMake that backslash protects a following `;`, so the next list element
+/// belongs to the same argument. The parser split before the values were known.
+fn ends_in_backslash_from_value(arg: &Argument, ctx: &EvalContext) -> bool {
+    matches!(arg, Argument::Unquoted(argument)
+        if argument.parts.iter().any(|part| matches!(part, ArgumentPart::Variable(_))))
+        && ctx
+            .expand_argument(arg)
+            .iter()
+            .any(|value| value.ends_with('\\'))
 }
 
 fn unsupported_expansion(arg: &Argument) -> bool {
