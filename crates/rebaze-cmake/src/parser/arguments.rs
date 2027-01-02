@@ -4,7 +4,8 @@
 //! arguments at `;`. The order matters: `a\\;b` is one argument, `a;b`.
 //!
 //! References stay unexpanded here, so a bracket or `;` inside a variable's value
-//! does not take part in the split. The source profile rejects values with `;`.
+//! does not take part in the split. The source profile rejects values with `;` or
+//! unpaired brackets.
 
 use crate::ast::{Argument, ArgumentPart, ArgumentValue};
 

@@ -190,6 +190,7 @@ impl Profile {
                         .expand_argument(arg)
                         .iter()
                         .any(|value| value.contains(';'))
+                    || has_open_bracket_in_value(arg, ctx)
                     || matches!(arg, Argument::Quoted(value) if value.parts.iter().any(|part| matches!(part, ArgumentPart::Variable(_))))
                 {
                     issue(project, cmd, EvaluationReason::ArgumentList);
@@ -270,6 +271,25 @@ fn may_contain_colon(cmd: &Command) -> bool {
         }
     }
     has_type && imported
+}
+
+/// Whether a variable in the argument has a value with unpaired square brackets.
+///
+/// CMake does not split a list at `;` between `[` and `]`, and it counts brackets
+/// from values too. The parser split the argument before the values were known.
+fn has_open_bracket_in_value(arg: &Argument, ctx: &EvalContext) -> bool {
+    let Argument::Unquoted(argument) = arg else {
+        return false;
+    };
+    argument
+        .parts
+        .iter()
+        .filter_map(|part| match part {
+            ArgumentPart::Variable(name) => ctx.get(name),
+            _ => None,
+        })
+        .flatten()
+        .any(|value| value.matches('[').count() != value.matches(']').count())
 }
 
 fn unsupported_expansion(arg: &Argument) -> bool {

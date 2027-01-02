@@ -101,6 +101,25 @@ mod tests {
         }
     }
 
+    /// CMake passes `[;b.c` as one argument here, because `[` keeps the list together.
+    #[test]
+    fn brackets_in_values_need_cmake() {
+        for source in [
+            "set(O \"[\")\nadd_library(app STATIC ${O};b.c)",
+            "set(C \"]\")\nadd_library(app STATIC a${C};b.c)",
+            "set(S a[ b.c)\nadd_library(app STATIC ${S})",
+            "set(O \"[\")\nset(S ${O};b.c)",
+        ] {
+            let project = parse_and_extract(source);
+            assert_eq!(project.requires_evaluation.len(), 1, "{source}");
+            assert!(project.libraries.is_empty(), "{source}");
+        }
+
+        let project = parse_and_extract("set(S a[1].c b.c)\nadd_library(app STATIC ${S};c.c)");
+        assert!(project.requires_evaluation.is_empty());
+        assert_eq!(project.libraries[0].sources, ["a[1].c", "b.c", "c.c"]);
+    }
+
     #[test]
     fn repeated_values_keep_their_first_position() {
         let project = parse_and_extract(
