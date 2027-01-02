@@ -131,10 +131,10 @@ fn extract_with_subdirectories(
     if !project.global_include_directories.is_empty() {
         let global_dirs = project.global_include_directories.clone();
         for exe in &mut project.executables {
-            extend_unique(&mut exe.include_directories, global_dirs.clone());
+            extend_unique(&mut exe.include_directories, &global_dirs);
         }
         for lib in &mut project.libraries {
-            extend_unique(&mut lib.include_directories, global_dirs.clone());
+            extend_unique(&mut lib.include_directories, &global_dirs);
         }
     }
 

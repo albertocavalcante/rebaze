@@ -86,7 +86,7 @@ pub fn is_include_flag(value: &str) -> bool {
 }
 
 /// Append the items that the target does not hold yet, in their order.
-pub fn extend_unique(target: &mut Vec<String>, items: Vec<String>) {
+pub fn extend_unique(target: &mut Vec<String>, items: &[String]) {
     let mut seen: HashSet<&str> = target.iter().map(String::as_str).collect();
     let new: Vec<String> = items
         .iter()
@@ -160,12 +160,12 @@ mod tests {
     #[test]
     fn test_extend_unique() {
         let mut vec = vec!["a".to_string(), "b".to_string()];
-        extend_unique(&mut vec, vec!["b".to_string(), "c".to_string()]);
+        extend_unique(&mut vec, &["b".to_string(), "c".to_string()]);
         assert_eq!(vec, vec!["a", "b", "c"]);
 
         let mut vec = vec!["z".to_string(), "z".to_string()];
-        let items = ["d", "a", "d", "z", "b", "a"].map(String::from).to_vec();
-        extend_unique(&mut vec, items);
+        let items = ["d", "a", "d", "z", "b", "a"].map(String::from);
+        extend_unique(&mut vec, &items);
         assert_eq!(vec, vec!["z", "z", "d", "a", "b"]);
     }
 }

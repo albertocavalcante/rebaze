@@ -141,13 +141,13 @@ pub fn apply_compile_definitions(cmd: &Command, project: &mut CMakeProject, ctx:
 
     for exe in &mut project.executables {
         if exe.name == target {
-            extend_unique(&mut exe.compile_definitions, defs);
+            extend_unique(&mut exe.compile_definitions, &defs);
             return;
         }
     }
     for lib in &mut project.libraries {
         if lib.name == target {
-            extend_unique(&mut lib.compile_definitions, defs);
+            extend_unique(&mut lib.compile_definitions, &defs);
             return;
         }
     }
@@ -210,13 +210,13 @@ pub fn apply_compile_options(cmd: &Command, project: &mut CMakeProject, ctx: &Ev
 
     for exe in &mut project.executables {
         if exe.name == target {
-            extend_unique(&mut exe.compile_options, opts);
+            extend_unique(&mut exe.compile_options, &opts);
             return;
         }
     }
     for lib in &mut project.libraries {
         if lib.name == target {
-            extend_unique(&mut lib.compile_options, opts);
+            extend_unique(&mut lib.compile_options, &opts);
             return;
         }
     }
