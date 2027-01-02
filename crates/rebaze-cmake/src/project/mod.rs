@@ -140,6 +140,28 @@ mod tests {
         assert_eq!(lib.compile_definitions, ["Y", "X", "W"]);
     }
 
+    /// CMake passes `x;b.c` as one argument here, because `\` protects the `;`.
+    #[test]
+    fn values_ending_in_a_backslash_need_cmake() {
+        for source in [
+            r#"set(A "x\\") add_library(app STATIC ${A};b.c)"#,
+            r#"set(A "x\\" b.c) add_library(app STATIC ${A})"#,
+            r#"set(E "") add_library(app STATIC x\\${E};b.c)"#,
+        ] {
+            let source = source.replace(") add", ")\nadd");
+            let project = parse_and_extract(&source);
+            assert_eq!(project.requires_evaluation.len(), 1, "{source}");
+            assert!(project.libraries.is_empty(), "{source}");
+        }
+
+        let project = parse_and_extract(
+            r#"set(A "x\\")
+            add_library(app STATIC ${A}y;b.c)"#,
+        );
+        assert!(project.requires_evaluation.is_empty());
+        assert_eq!(project.libraries[0].sources, [r"x\y", "b.c"]);
+    }
+
     #[test]
     fn imported_and_alias_executables_are_not_built() {
         for command in [
