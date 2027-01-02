@@ -110,7 +110,7 @@ impl EvalContext {
                 }
                 ArgumentPart::EnvVariable(_)
                 | ArgumentPart::CacheVariable(_)
-                | ArgumentPart::GeneratorExpr(_) => {
+                | ArgumentPart::Invalid(_) => {
                     // Not supported yet - skip
                 }
             }
@@ -322,9 +322,7 @@ mod tests {
             set(MY_VAR value1 value2 value3)
         ";
 
-        let (file, errors) = parser::parse(src);
-        assert_eq!(errors, Vec::<chumsky::error::Simple<char>>::new());
-        let file = file.unwrap();
+        let file = parser::parse(src).unwrap();
 
         let mut ctx = EvalContext::new();
         evaluate(&file, &mut ctx);
@@ -344,9 +342,7 @@ mod tests {
             list(APPEND SRCS b.c c.c)
         ";
 
-        let (file, errors) = parser::parse(src);
-        assert_eq!(errors, Vec::<chumsky::error::Simple<char>>::new());
-        let file = file.unwrap();
+        let file = parser::parse(src).unwrap();
 
         let mut ctx = EvalContext::new();
         evaluate(&file, &mut ctx);
@@ -367,9 +363,7 @@ mod tests {
             set(ALL ${PART1} ${PART2})
         ";
 
-        let (file, errors) = parser::parse(src);
-        assert_eq!(errors, Vec::<chumsky::error::Simple<char>>::new());
-        let file = file.unwrap();
+        let file = parser::parse(src).unwrap();
 
         let mut ctx = EvalContext::new();
         evaluate(&file, &mut ctx);

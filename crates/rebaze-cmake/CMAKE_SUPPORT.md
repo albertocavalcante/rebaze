@@ -34,14 +34,8 @@ rebaze migrate . --from cmake --unsafe-mode
 | Conditionals | `if()`, `elseif()`, `else()`, `endif()` | ✅ |
 | Loops | `foreach()`, `endforeach()`, `while()`, `endwhile()` | ✅ |
 | Functions/Macros | `function()`, `macro()`, `endfunction()`, `endmacro()` | ✅ |
-| Simple generator exprs | `$<CONFIG:Debug>` | ✅ |
+| Generator expressions | `$<CONFIG:Debug>` | Read as text, as CMake does |
 | Escape sequences | `\"`, `\\`, `\n`, `\t` | ✅ |
-
-### ⚠️ Partial Support (Parsing)
-
-| Feature | Example | Issue |
-|---------|---------|-------|
-| Complex generator exprs | `$<TARGET_FILE:target>` | Works, but no semantic understanding |
 
 ### ✅ Recently Added Support
 
@@ -49,7 +43,6 @@ rebaze migrate . --from cmake --unsafe-mode
 |---------|---------|--------|
 | Nested parentheses | `if(A AND (B OR C))` | ✅ Full support |
 | Nested variable refs | `${${VAR}}` | ✅ Full support |
-| Nested generator exprs | `$<$<CONFIG:Debug>:val>` | ✅ Full support |
 | Quoted strings in parens | `if(NOT ("${x}" MATCHES "regex"))` | ✅ Full support |
 
 ## Semantic Support (Interpretation)

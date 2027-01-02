@@ -465,10 +465,7 @@ mod tests {
     fn source_budget_rejections_preserve_existing_output_before_application() {
         for (source, reason) in [
             (format!("#{}", "x".repeat(1024 * 1024)), "file bytes"),
-            (
-                format!("message({}leaf{})", "(".repeat(33), ")".repeat(33)),
-                "nesting budget",
-            ),
+            ("message(a) message(b)".to_string(), "expected a newline"),
         ] {
             let temp = input();
             std::fs::write(temp.path().join("CMakeLists.txt"), source).unwrap();

@@ -1,13 +1,11 @@
 //! CMake file parser for rebaze.
 //!
-//! This crate provides a parser for CMakeLists.txt files using
-//! chumsky parser combinators. It extracts project structure,
-//! targets, and dependencies for migration to Bazel.
+//! Reads CMakeLists.txt files with `cmake-syntax` and extracts project
+//! structure, targets, and dependencies for migration to Bazel.
 
 use std::path::Path;
 
 use anyhow::Result;
-use ariadne::{Color, Label, Report, ReportKind, Source};
 
 pub mod ast;
 pub mod eval;
@@ -60,55 +58,23 @@ pub fn parse(path: &Path) -> Result<CMakeProject> {
     Ok(project)
 }
 
-/// Parse borrowed CMake source with the default 1 MiB / 32 recursive-scope budget.
+/// Parse borrowed CMake source with the default 1 MiB budget.
 /// No input file is opened and no CMake statements are evaluated.
 pub fn parse_source(src: &str) -> Result<CMakeFile> {
     parse_source_with_limits(src, ParseLimits::default())
 }
 
-/// Parse with a validated byte/recursive-scope policy, without IO or evaluation.
+/// Parse with a validated byte limit, without IO or evaluation.
 ///
 /// ```
 /// use rebaze_cmake::{ParseLimits, parse_source_with_limits};
-/// let limits = ParseLimits::new(2 * 1024 * 1024, 64)?;
+/// let limits = ParseLimits::new(2 * 1024 * 1024)?;
 /// let parsed = parse_source_with_limits("project(example)", limits)?;
 /// assert_eq!(parsed.commands[0].name, "project");
 /// # Ok::<(), Box<dyn std::error::Error>>(())
 /// ```
 pub fn parse_source_with_limits(src: &str, limits: ParseLimits) -> Result<CMakeFile> {
-    let (file, errors) = parser::parse_with_limits(src, limits);
-
-    if !errors.is_empty() {
-        // Format errors for display
-        let error_msgs: Vec<String> = errors.iter().map(parser::describe_error).collect();
-        anyhow::bail!("Parse errors:\n{}", error_msgs.join("\n"));
-    }
-
-    file.ok_or_else(|| anyhow::anyhow!("Parse failed"))
-}
-
-/// Report parsing errors with nice formatting.
-/// Currently unused but kept for debugging and future interactive error reporting.
-#[allow(dead_code)]
-fn report_errors(filename: &str, src: &str, errors: &[chumsky::error::Simple<char>]) {
-    for err in errors {
-        let report = Report::build(ReportKind::Error, filename, err.span().start)
-            .with_message("Failed to parse CMake file")
-            .with_label(
-                Label::new((filename, err.span()))
-                    .with_message(format!("{err}"))
-                    .with_color(Color::Red),
-            );
-
-        let report = if let Some(Some(expected)) = err.expected().next().map(|e| e.as_ref()) {
-            report.with_help(format!("Expected '{expected}'"))
-        } else {
-            report
-        };
-
-        // Print to stderr
-        report.finish().eprint((filename, Source::from(src))).ok();
-    }
+    parser::parse_with_limits(src, limits).map_err(|error| anyhow::anyhow!("Parse error: {error}"))
 }
 
 #[cfg(test)]

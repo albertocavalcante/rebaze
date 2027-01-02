@@ -198,16 +198,19 @@ project. Explicit configured File API input follows its separate evaluated-data
 path: normal validation refreshes that build before its replies are captured;
 unsupported source never causes an implicit configure/evaluate fallback.
 
-Borrowed-source parsing defaults to 1 MiB and 32 active recursive grammar scopes.
-`parse_source_with_limits` accepts a validated `ParseLimits` profile up to 4 MiB
-and 128 scopes; zero or larger settings are errors. Parenthesis groups, nested
-variable grammar and nested generator expressions share that scope budget.
-Literal delimiter text in quotes, brackets and comments does not count as
-recursive syntax. Scopes are released on success, failure and backtracking;
-exhaustion returns an explicit diagnostic instead of a partial AST. Each parse
-owns its state, without filesystem, SDK or environment access.
+The `cmake-syntax` crate decides what a command and an argument are. `rebaze-cmake`
+then decodes escapes, finds variable references and splits unquoted arguments at
+`;`, in the order CMake does. Inner parentheses are separate arguments, and
+generator expressions are text. Source that CMake refuses to parse is an error with
+its byte offset. Text that CMake parses but cannot expand, such as `"${X"`, becomes
+`ArgumentPart::Invalid`, which the source profile rejects.
 
-These are parser-allocation/recursion bounds for already borrowed text. Recursive
+Borrowed-source parsing defaults to 1 MiB. `parse_source_with_limits` accepts a
+validated `ParseLimits` up to 4 MiB; zero or larger settings are errors. Parsing
+does not recurse, so nesting has no limit. It has no filesystem, SDK or environment
+access.
+
+This bounds already borrowed text only. Recursive
 CMake source capture also uses `rebaze-input`: one opened root, 1 MiB per file,
 64 MiB aggregate consumed bytes, 4,096 file attempts, 65,536 logical operations
 and 64 relative path components by default. `extract_project_from_path_with_limits`
@@ -227,9 +230,7 @@ hard-link/mount provenance. Nonblocking open avoids a FIFO replacement hang; it
 does not give regular/network files a deadline. Gradle capture also uses this
 reader, as described below. File API and other lock/network readers, expansion,
 diagnostics and output budgets remain R07–R09 work.
-This does not claim a process deadline or a bound on all parser work. Chumsky's
-existing stack-growth support remains enabled; a reproduced stack overflow is
-not the basis for these limits.
+This does not claim a process deadline or a bound on all parser work.
 
 Supported ordinary `set` assignments and `list(APPEND/PREPEND ...)` changes are
 processed in statement order, including target sources and properties. Each

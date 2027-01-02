@@ -16,8 +16,7 @@ tempfile = "3"
 
 [dependencies]
 rebaze-input.workspace = true
-chumsky.workspace = true
-ariadne.workspace = true
+cmake-syntax.workspace = true
 anyhow.workspace = true
 thiserror.workspace = true
 serde.workspace = true

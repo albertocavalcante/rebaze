@@ -8,8 +8,7 @@ rust_library(
     deps = [
         "//crates/rebaze-input",
         "@crates//:anyhow",
-        "@crates//:ariadne",
-        "@crates//:chumsky",
+        "@crates//:cmake-syntax",
         "@crates//:serde",
         "@crates//:thiserror",
         "@crates//:tracing",

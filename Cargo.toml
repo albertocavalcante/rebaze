@@ -46,8 +46,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # Parsing
-chumsky = "0.9"
-ariadne = "0.4"
+cmake-syntax = { git = "https://github.com/albertocavalcante/cmake-cst-rs", rev = "4f6a6ac08457dbb6b6bb2dc8a02cbe3baa19999a" }
 cmake-file-api = "0.1.2"
 
 # Internal crates

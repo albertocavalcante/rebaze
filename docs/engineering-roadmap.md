@@ -441,9 +441,8 @@ report recovery options; never silently restore over subsequent edits.
 
 ### R07 — Input, traversal, expansion, and output budgets
 
-The borrowed CMake parser now has validated byte/recursive-scope profiles and
-explicit exhaustion diagnostics. Grammar scopes are shared across recursive
-families and released on backtracking. This initial slice does not complete R07:
+The borrowed CMake parser has a validated byte limit and does not recurse. This
+initial slice does not complete R07:
 CMake source capture now has counted reads, root confinement and shared byte,
 file-attempt, operation and path-depth budgets through `rebaze-input`. Both TOML
 configuration loaders also use bounded regular-file reads. Gradle capture now

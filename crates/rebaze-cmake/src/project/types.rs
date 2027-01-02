@@ -80,7 +80,7 @@ pub struct CMakeProject {
 
 /// An observed source construct that the static migration profile cannot evaluate.
 #[derive(Debug, Clone, thiserror::Error)]
-#[error("{path} at character {offset}: {command} requires CMake evaluation: {reason}")]
+#[error("{path} at byte {offset}: {command} requires CMake evaluation: {reason}")]
 pub struct SourceIssue {
     pub path: PathBuf,
     pub offset: usize,
