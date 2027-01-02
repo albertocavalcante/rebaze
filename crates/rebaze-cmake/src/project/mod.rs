@@ -141,6 +141,42 @@ mod tests {
     }
 
     #[test]
+    fn imported_and_alias_executables_are_not_built() {
+        for command in [
+            "add_executable(tool IMPORTED)",
+            "add_executable(tool IMPORTED GLOBAL)",
+            "set(KIND IMPORTED)\nadd_executable(tool ${KIND})",
+            "add_executable(my::tool ALIAS app)",
+        ] {
+            let project = parse_and_extract(&format!("add_executable(app main.c)\n{command}"));
+            assert!(project.requires_evaluation.is_empty(), "{command}");
+            assert_eq!(project.executables.len(), 1, "{command}");
+            assert_eq!(project.executables[0].sources, ["main.c"], "{command}");
+        }
+        // CMake refuses all of these.
+        for command in [
+            "add_executable(tool WIN32 IMPORTED)",
+            "add_executable(tool EXCLUDE_FROM_ALL IMPORTED)",
+            "add_executable(tool ALIAS)",
+            "add_executable(tool ALIAS missing)",
+            "add_executable(tool ALIAS app main.c)",
+        ] {
+            let project = parse_and_extract(&format!("add_executable(app main.c)\n{command}"));
+            assert_eq!(project.requires_evaluation.len(), 1, "{command}");
+            assert_eq!(project.executables.len(), 1, "{command}");
+        }
+    }
+
+    /// CMake reads keywords only before the first source, and only in capitals.
+    #[test]
+    fn executable_sources_may_look_like_keywords() {
+        let project =
+            parse_and_extract("add_executable(app WIN32 EXCLUDE_FROM_ALL win32 IMPORTED)");
+        assert!(project.requires_evaluation.is_empty());
+        assert_eq!(project.executables[0].sources, ["win32", "IMPORTED"]);
+    }
+
+    #[test]
     fn test_project_extraction() {
         let project = parse_and_extract(
             "
