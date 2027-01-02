@@ -2,13 +2,18 @@
 //!
 //! Handles extraction of add_executable(), add_library(), and target_compile_features().
 
-use super::super::types::{CMakeProject, Executable, Library, LibraryKind, TargetAlias};
+use super::super::source_profile::issue;
+use super::super::types::{
+    CMakeProject, EvaluationReason, Executable, Library, LibraryKind, TargetAlias,
+};
 use crate::ast::{Argument, Command};
 use crate::eval::EvalContext;
 
 /// Extract add_executable() command.
 pub fn extract_executable(cmd: &Command, project: &mut CMakeProject, ctx: &EvalContext) {
-    // add_executable(name [WIN32] [MACOSX_BUNDLE] source1 source2...)
+    // add_executable(name [WIN32] [MACOSX_BUNDLE] [EXCLUDE_FROM_ALL] source1 source2...)
+    // add_executable(name IMPORTED [GLOBAL])
+    // add_executable(name ALIAS target)
     let name = match cmd.arguments.first().and_then(Argument::as_literal) {
         Some(name) => name.to_string(),
         None => {
@@ -28,12 +33,39 @@ pub fn extract_executable(cmd: &Command, project: &mut CMakeProject, ctx: &EvalC
         }
     };
 
-    let sources = extract_sources(
-        &cmd.arguments[1..],
-        ctx,
-        &["WIN32", "MACOSX_BUNDLE", "EXCLUDE_FROM_ALL"],
-    );
+    let mut args: Vec<String> = cmd
+        .arguments
+        .iter()
+        .skip(1)
+        .flat_map(|arg| ctx.expand_argument(arg))
+        .collect();
 
+    // Neither form builds anything. A link or a test that needs the name fails later.
+    if args.first().is_some_and(|arg| arg == "ALIAS") {
+        let known = args.len() == 2 && project.executables.iter().any(|exe| exe.name == args[1]);
+        if !known {
+            issue(project, cmd, EvaluationReason::TargetScope);
+        }
+        return;
+    }
+    let keywords = args
+        .iter()
+        .take_while(|arg| {
+            matches!(
+                arg.as_str(),
+                "WIN32" | "MACOSX_BUNDLE" | "EXCLUDE_FROM_ALL" | "IMPORTED"
+            )
+        })
+        .count();
+    if args[..keywords].iter().any(|arg| arg == "IMPORTED") {
+        // CMake refuses IMPORTED together with another keyword.
+        if keywords != 1 {
+            issue(project, cmd, EvaluationReason::Command);
+        }
+        return;
+    }
+
+    let sources = args.split_off(keywords);
     project
         .executables
         .push(Executable::with_sources(name, sources));
@@ -144,28 +176,4 @@ pub fn extract_compile_features(cmd: &Command, project: &mut CMakeProject) {
             }
         }
     }
-}
-
-/// Helper to extract sources from arguments, filtering out keywords.
-fn extract_sources(args: &[Argument], ctx: &EvalContext, skip_keywords: &[&str]) -> Vec<String> {
-    let mut sources = Vec::new();
-
-    for arg in args {
-        if let Some(lit) = arg.as_literal() {
-            if skip_keywords.iter().any(|k| k.eq_ignore_ascii_case(lit)) {
-                continue;
-            }
-            sources.push(lit.to_string());
-        } else {
-            let expanded = ctx.expand_argument(arg);
-            for val in expanded {
-                if skip_keywords.iter().any(|k| k.eq_ignore_ascii_case(&val)) {
-                    continue;
-                }
-                sources.push(val);
-            }
-        }
-    }
-
-    sources
 }
