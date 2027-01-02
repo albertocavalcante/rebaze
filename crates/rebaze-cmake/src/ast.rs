@@ -55,7 +55,7 @@ pub struct ArgumentValue {
 /// A part of an argument value.
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub enum ArgumentPart {
-    /// Literal text.
+    /// Literal text. CMake reads `$<...>` generator expressions as text too.
     Text(String),
     /// Variable reference: `${VAR_NAME}`
     Variable(String),
@@ -63,13 +63,14 @@ pub enum ArgumentPart {
     EnvVariable(String),
     /// Cache variable: `$CACHE{VAR_NAME}`
     CacheVariable(String),
-    /// Generator expression: `$<EXPR:...>`
-    GeneratorExpr(String),
+    /// Source that CMake reads but refuses to expand, such as `"\d"` or `"${X"`.
+    Invalid(String),
 }
 
 impl Argument {
     /// Get the argument as a simple string, expanding nothing.
-    /// Returns None if the argument contains variables or generator expressions.
+    /// Returns None if the argument contains variables or cannot be expanded.
+    /// Generator expressions are text, so they are returned.
     #[must_use]
     pub fn as_literal(&self) -> Option<&str> {
         match self {
@@ -118,7 +119,7 @@ impl Argument {
                     ArgumentPart::Variable(s) => format!("${{{s}}}"),
                     ArgumentPart::EnvVariable(s) => format!("$ENV{{{s}}}"),
                     ArgumentPart::CacheVariable(s) => format!("$CACHE{{{s}}}"),
-                    ArgumentPart::GeneratorExpr(s) => format!("$<{s}>"),
+                    ArgumentPart::Invalid(s) => s.clone(),
                 })
                 .collect(),
         }

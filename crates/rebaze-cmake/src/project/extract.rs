@@ -201,19 +201,9 @@ fn extract_recursive(
     tracing::debug!("Parsing CMakeLists.txt at {}", cmake_path.display());
     let source = reader.read_text(&relative_file)?;
 
-    let (file, errors) = crate::parser::parse(&source);
-
-    if !errors.is_empty() {
-        let error_msgs: Vec<String> = errors.iter().map(crate::parser::describe_error).collect();
-        return Err(ExtractError::Parse {
-            path: cmake_path,
-            message: error_msgs.join("; "),
-        });
-    }
-
-    let file = file.ok_or_else(|| ExtractError::Parse {
-        path: cmake_path.clone(),
-        message: "Parse returned no file".to_string(),
+    let file = crate::parser::parse(&source).map_err(|error| ExtractError::Parse {
+        path: cmake_path,
+        message: error.to_string(),
     })?;
 
     let (mut project, subdirectories) = extract_with_subdirectories(&file, dir, ctx);

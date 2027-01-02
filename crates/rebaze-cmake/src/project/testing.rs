@@ -40,21 +40,13 @@ pub(super) fn extract(file: &CMakeFile) -> Testing {
         if matches!(
             command.name.as_str(),
             "set_property" | "set_target_properties"
-        ) && command
-            .arguments
-            .iter()
-            .any(|arg| arg.as_literal().is_none())
+        ) && command.arguments.iter().any(is_dynamic)
         {
             testing
                 .requires_evaluation
                 .push(TestEvaluation::DynamicProperty);
         }
-        if command.name == "set"
-            && command
-                .arguments
-                .first()
-                .is_some_and(|arg| arg.as_literal().is_none())
-        {
+        if command.name == "set" && command.arguments.first().is_some_and(is_dynamic) {
             testing
                 .requires_evaluation
                 .push(TestEvaluation::DynamicProperty);
@@ -80,6 +72,11 @@ pub(super) fn extract(file: &CMakeFile) -> Testing {
         }
     }
     testing
+}
+
+/// True if only CMake can tell the value.
+fn is_dynamic(arg: &Argument) -> bool {
+    arg.as_literal().is_none_or(|text| text.contains("$<"))
 }
 
 fn registration(arguments: &[Argument]) -> Result<CMakeTest, &'static str> {

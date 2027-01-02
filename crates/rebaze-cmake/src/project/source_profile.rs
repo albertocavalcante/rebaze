@@ -225,7 +225,7 @@ fn unsupported_expansion(arg: &Argument) -> bool {
                 ArgumentPart::Variable(name) => name.contains('$'),
                 ArgumentPart::EnvVariable(_)
                 | ArgumentPart::CacheVariable(_)
-                | ArgumentPart::GeneratorExpr(_) => true,
+                | ArgumentPart::Invalid(_) => true,
             })
         }
     }

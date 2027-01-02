@@ -31,9 +31,34 @@ mod tests {
     use std::path::PathBuf;
 
     fn parse_and_extract(src: &str) -> CMakeProject {
-        let (file, errors) = parser::parse(src);
-        assert!(errors.is_empty(), "Parse errors: {errors:?}");
-        extract_project(&file.unwrap(), PathBuf::from("."))
+        extract_project(&parser::parse(src).unwrap(), PathBuf::from("."))
+    }
+
+    /// Each of these was once read as plain text or as another variable, so
+    /// rebaze generated targets from it.
+    #[test]
+    fn values_only_cmake_knows_are_never_migrated() {
+        for command in [
+            r#"target_link_libraries(app PRIVATE "$<TARGET_FILE:other>")"#,
+            r#"target_compile_definitions(app PRIVATE "X=$<CONFIG>")"#,
+            "target_link_libraries(app PRIVATE $<A:a b>)",
+            "target_sources(app PRIVATE ${SRC_${KIND}})",
+            r#"target_sources(app PRIVATE "${SRC")"#,
+            r#"target_compile_definitions(app PRIVATE "X=\d")"#,
+        ] {
+            let project = parse_and_extract(&format!(
+                "set(KIND A)\nset(SRC_KIND wrong.c)\nset(SRC_A a.c)\n\
+                 add_executable(app main.c)\n{command}"
+            ));
+            let [issue] = &project.requires_evaluation[..] else {
+                panic!("{command}: {:?}", project.requires_evaluation);
+            };
+            assert!(
+                matches!(issue.reason, EvaluationReason::Expansion),
+                "{command}: {issue}"
+            );
+            assert_eq!(project.executables[0].sources, ["main.c"], "{command}");
+        }
     }
 
     #[test]
