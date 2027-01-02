@@ -97,7 +97,7 @@ pub fn extend_unique(target: &mut Vec<String>, items: &[String]) {
 ///
 /// A project can have one command with many values, or many commands with one
 /// value each. Hashing the list pays off only in the first case, so it waits
-/// until one command has added a few values.
+/// until one command has added many values.
 pub struct UniqueList<'a> {
     items: &'a mut Vec<String>,
     searches: usize,
@@ -106,7 +106,7 @@ pub struct UniqueList<'a> {
 }
 
 impl<'a> UniqueList<'a> {
-    const SEARCHES_BEFORE_HASHING: usize = 32;
+    const SEARCHES_BEFORE_HASHING: usize = 256;
 
     pub const fn new(items: &'a mut Vec<String>) -> Self {
         Self {
@@ -210,11 +210,11 @@ mod tests {
     #[test]
     fn a_long_run_keeps_only_first_values() {
         let first: Vec<String> = (0..50).map(|n| (n % 7).to_string()).collect();
-        let second: Vec<String> = (0..200).map(|n| (n % 90).to_string()).collect();
+        let second: Vec<String> = (0..900).map(|n| (n % 400).to_string()).collect();
         let mut list = Vec::new();
         extend_unique(&mut list, &first);
         extend_unique(&mut list, &second);
-        let expected: Vec<String> = (0..90).map(|n| n.to_string()).collect();
+        let expected: Vec<String> = (0..400).map(|n| n.to_string()).collect();
         assert_eq!(list, expected);
     }
 }
