@@ -96,7 +96,9 @@ pub enum EvaluationReason {
     Command,
     #[error("environment, cache, generator, nested or undefined-variable expansion is unsupported")]
     Expansion,
-    #[error("semicolon lists and quoted variable expansion require CMake argument modeling")]
+    #[error(
+        "parentheses, semicolon lists and quoted variable expansion require CMake argument modeling"
+    )]
     ArgumentList,
     #[error(
         "cache/environment/parent-scope assignments and dynamic variable names are unsupported"

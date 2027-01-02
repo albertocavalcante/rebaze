@@ -67,14 +67,38 @@ mod tests {
             "add_library(a$b STATIC s.c)",
             "add_executable((app) s.c)",
             "add_library(app STATIC (s.c))",
+            r#"add_library("" STATIC s.c)"#,
+            "add_library(all STATIC s.c)",
+            "add_executable(clean main.c)",
+            "add_library(help INTERFACE IMPORTED)",
+            "add_library(install ALIAS app)",
+            "add_library(a::b STATIC s.c)",
+            "add_library(a::b INTERFACE)",
+            "add_library(a::b STATIC s.c IMPORTED)",
+            "add_library(a::b IMPORTED)",
+            "add_library(a::b STATIC GLOBAL IMPORTED)",
+            "add_library(a::b STATIC EXCLUDE_FROM_ALL IMPORTED)",
+            "add_library(a::b STATIC IMPORTED GLOBAL EXCLUDE_FROM_ALL)",
+            "add_executable(a::b STATIC IMPORTED)",
+            "add_executable(a::b EXCLUDE_FROM_ALL IMPORTED)",
+            "add_executable(a:b main.c)",
         ] {
             let project = parse_and_extract(command);
             assert_eq!(project.requires_evaluation.len(), 1, "{command}");
             assert!(project.executables.is_empty(), "{command}");
             assert!(project.libraries.is_empty(), "{command}");
+            assert!(project.aliases.is_empty(), "{command}");
         }
-        let project = parse_and_extract("add_library(my::a.b+c-d_1 ALIAS app)");
-        assert!(project.requires_evaluation.is_empty());
+        for command in [
+            "add_library(my::a.b+c-d_1 ALIAS app)",
+            "add_library(my::lib STATIC IMPORTED GLOBAL)",
+            "add_library(my::lib IMPORTED SHARED)",
+            "add_executable(my::tool IMPORTED)",
+            "add_library(ALL STATIC s.c)",
+        ] {
+            let project = parse_and_extract(command);
+            assert!(project.requires_evaluation.is_empty(), "{command}");
+        }
     }
 
     #[test]

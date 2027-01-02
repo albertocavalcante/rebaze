@@ -169,7 +169,9 @@ impl Profile {
             return false;
         }
         if matches!(cmd.name.as_str(), "add_executable" | "add_library")
-            && !cmd.arg_literal(0).is_some_and(is_target_name)
+            && !cmd
+                .arg_literal(0)
+                .is_some_and(|name| is_target_name(name, may_contain_colon(cmd)))
         {
             issue(project, cmd, EvaluationReason::Name);
             return false;
@@ -224,10 +226,50 @@ impl Profile {
     }
 }
 
-/// The characters CMake allows in a target name.
-fn is_target_name(name: &str) -> bool {
-    name.chars()
-        .all(|c| c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | ':' | '+' | '-'))
+/// Whether CMake accepts a name for a new target.
+fn is_target_name(name: &str, colon: bool) -> bool {
+    /// Names that CMake keeps for itself, for every generator.
+    const RESERVED: [&str; 10] = [
+        "ALL_BUILD",
+        "INSTALL",
+        "ZERO_CHECK",
+        "all",
+        "clean",
+        "edit_cache",
+        "help",
+        "install",
+        "preinstall",
+        "rebuild_cache",
+    ];
+    !name.is_empty()
+        && !RESERVED.contains(&name)
+        && name.chars().all(|c| {
+            c.is_ascii_alphanumeric() || matches!(c, '_' | '.' | '+' | '-') || c == ':' && colon
+        })
+}
+
+/// CMake allows `:` only in the names of `ALIAS` and `IMPORTED` targets.
+///
+/// Both keywords come before the first source: `IMPORTED` after a source is a file name.
+fn may_contain_colon(cmd: &Command) -> bool {
+    if cmd.arg_literal(1) == Some("ALIAS") {
+        return true;
+    }
+    if cmd.name == "add_executable" {
+        return cmd.arg_literal(1) == Some("IMPORTED");
+    }
+    // CMake wants a library type with IMPORTED, in either order, and no EXCLUDE_FROM_ALL.
+    let (mut has_type, mut imported) = (false, false);
+    for arg in cmd.arguments.iter().skip(1).map_while(Argument::as_literal) {
+        match arg {
+            "STATIC" | "SHARED" | "MODULE" | "OBJECT" | "UNKNOWN" | "INTERFACE" => has_type = true,
+            "IMPORTED" => imported = true,
+            "GLOBAL" if imported => {}
+            "EXCLUDE_FROM_ALL" => return false,
+            _ => break,
+        }
+    }
+    has_type && imported
 }
 
 fn unsupported_expansion(arg: &Argument) -> bool {
